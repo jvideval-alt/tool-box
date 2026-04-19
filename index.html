@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Developer Toolbox Premium</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #09090b;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #fff;
+        }
+        #info-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            width: 400px;
+            background: rgba(15, 15, 17, 0.75);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 35px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 10;
+        }
+        #info-panel.visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+        #info-title {
+            margin-top: 0;
+            margin-bottom: 12px;
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #e0e0e0 0%, #ffffff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+        #info-desc {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #a1a1aa;
+            margin-bottom: 30px;
+            font-weight: 400;
+        }
+        #close-btn {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            width: 100%;
+            font-size: 15px;
+            letter-spacing: 0.5px;
+        }
+        #close-btn:hover {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.1) 100%);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        #close-btn:active {
+            transform: translateY(1px);
+        }
+        .label {
+            color: #FFF;
+            font-family: 'Inter', system-ui, sans-serif;
+            font-weight: 600;
+            padding: 6px 12px;
+            background: rgba(9, 9, 11, 0.85);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            font-size: 13px;
+            pointer-events: none;
+            user-select: none;
+            backdrop-filter: blur(8px);
+            transition: opacity 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            letter-spacing: 0.5px;
+        }
+        #instructions {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            font-weight: 500;
+            pointer-events: none;
+            background: rgba(15, 15, 17, 0.6);
+            padding: 12px 24px;
+            border-radius: 30px;
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .icon-mouse {
+            width: 16px;
+            height: 22px;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            border-radius: 10px;
+            position: relative;
+        }
+        .icon-mouse::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 2px;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+                "@tweenjs/tween.js": "https://unpkg.com/@tweenjs/tween.js@23.1.1/dist/tween.esm.js"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="instructions">
+        <div class="icon-mouse"></div>
+        Explora la caja arrastrando. Haz clic en las herramientas.
+    </div>
+    
+    <div id="info-panel">
+        <h2 id="info-title">Tool Name</h2>
+        <p id="info-desc">Tool description goes here...</p>
+        <button id="close-btn">Guardar herramienta</button>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+        import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+        import * as TWEEN from '@tweenjs/tween.js';
+
+        // Scene Setup
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x09090b);
+        scene.fog = new THREE.FogExp2(0x09090b, 0.012);
+
+        // Cameras
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 12, 18);
+
+        // Renderers
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.0;
+        document.body.appendChild(renderer.domElement);
+
+        // Realistic Environment for Reflections
+        const pmremGenerator = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+
+        // Controls
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05;
+        controls.minDistance = 6;
+        controls.maxDistance = 30;
+        controls.target.set(0, 0, 0);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        dirLight.position.set(5, 15, 10);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 0.5;
+        dirLight.shadow.camera.far = 50;
+        dirLight.shadow.camera.left = -10;
+        dirLight.shadow.camera.right = 10;
+        dirLight.shadow.camera.top = 10;
+        dirLight.shadow.camera.bottom = -10;
+        dirLight.shadow.bias = -0.0005;
+        dirLight.shadow.normalBias = 0.02;
+        scene.add(dirLight);
+
+        // Environment (Ground)
+        const groundGeo = new THREE.PlaneGeometry(100, 100);
+        const groundMat = new THREE.MeshStandardMaterial({ 
+            color: 0x050505,
+            roughness: 0.05, // Highly reflective floor
+            metalness: 0.8
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -1.5;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Box Construction (Premium Look)
+        const boxGroup = new THREE.Group();
+        
+        // Materials
+        const outerMat = new THREE.MeshPhysicalMaterial({
+            color: 0xfcf8f2, // Pearl White
+            metalness: 0.1,
+            roughness: 0.1,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.1,
+            iridescence: 0.6,
+            iridescenceIOR: 1.4
+        });
+
+        const innerMat = new THREE.MeshPhysicalMaterial({
+            color: 0x0a0a0a, // Deep carbon black
+            metalness: 0.2,
+            roughness: 0.9,
+            clearcoat: 0.0
+        });
+
+        const edgeMat = new THREE.MeshPhysicalMaterial({
+            color: 0xffcc00, // Vibrant Gold
+            metalness: 1.0,
+            roughness: 0.15,
+            clearcoat: 1.0
+        });
+
+        const width = 6.8;
+        const depth = 5.2;
+        const height = 2.4;
+        const wallThickness = 0.4;
+        const radius = 0.15;
+
+        // 1. Golden Frame (Outer Walls)
+        // Creating the main skeleton out of gold to ensure perfect, homogeneous edges
+        const bottomGeo = new RoundedBoxGeometry(width, wallThickness, depth, 4, radius);
+        const bottom = new THREE.Mesh(bottomGeo, edgeMat);
+        bottom.position.y = -height/2;
+        bottom.receiveShadow = true;
+        bottom.castShadow = true;
+        boxGroup.add(bottom);
+
+        const frontGeo = new RoundedBoxGeometry(width, height, wallThickness, 4, radius);
+        const front = new THREE.Mesh(frontGeo, edgeMat);
+        front.position.set(0, 0, depth/2 - wallThickness/2);
+        front.castShadow = true;
+        front.receiveShadow = true;
+        boxGroup.add(front);
+
+        const back = new THREE.Mesh(frontGeo, edgeMat);
+        back.position.set(0, 0, -depth/2 + wallThickness/2);
+        back.castShadow = true;
+        back.receiveShadow = true;
+        boxGroup.add(back);
+
+        const sideGeo = new RoundedBoxGeometry(wallThickness, height, depth - wallThickness*2, 4, radius);
+        const left = new THREE.Mesh(sideGeo, edgeMat);
+        left.position.set(-width/2 + wallThickness/2, 0, 0);
+        left.castShadow = true;
+        left.receiveShadow = true;
+        boxGroup.add(left);
+
+        const right = new THREE.Mesh(sideGeo, edgeMat);
+        right.position.set(width/2 - wallThickness/2, 0, 0);
+        right.castShadow = true;
+        right.receiveShadow = true;
+        boxGroup.add(right);
+
+        // 2. White Pearlescent Panels (Inlaid on the faces)
+        const panelThickness = 0.1;
+        const panelMargin = 0.4; // Width of the golden frame
+
+        // Front and Back Panels
+        const frontPanelGeo = new RoundedBoxGeometry(width - panelMargin*2, height - panelMargin*2, panelThickness, 4, 0.05);
+        const frontPanel = new THREE.Mesh(frontPanelGeo, outerMat);
+        frontPanel.position.set(0, 0, depth/2 + panelThickness/2 - 0.04);
+        boxGroup.add(frontPanel);
+
+        const backPanel = new THREE.Mesh(frontPanelGeo, outerMat);
+        backPanel.position.set(0, 0, -depth/2 - panelThickness/2 + 0.04);
+        boxGroup.add(backPanel);
+
+        // Left and Right Panels
+        const sidePanelGeo = new RoundedBoxGeometry(panelThickness, height - panelMargin*2, depth - panelMargin*2, 4, 0.05);
+        const leftPanel = new THREE.Mesh(sidePanelGeo, outerMat);
+        leftPanel.position.set(-width/2 - panelThickness/2 + 0.04, 0, 0);
+        boxGroup.add(leftPanel);
+
+        const rightPanel = new THREE.Mesh(sidePanelGeo, outerMat);
+        rightPanel.position.set(width/2 + panelThickness/2 - 0.04, 0, 0);
+        boxGroup.add(rightPanel);
+
+        // Bottom Panel
+        const bottomPanelGeo = new RoundedBoxGeometry(width - panelMargin*2, panelThickness, depth - panelMargin*2, 4, 0.05);
+        const bottomPanel = new THREE.Mesh(bottomPanelGeo, outerMat);
+        bottomPanel.position.set(0, -height/2 - wallThickness/2 - panelThickness/2 + 0.04, 0);
+        boxGroup.add(bottomPanel);
+
+        // 3. Inner Foam Padding (Floor)
+        const foamGeo = new THREE.BoxGeometry(width - wallThickness*2, 0.1, depth - wallThickness*2);
+        const foam = new THREE.Mesh(foamGeo, innerMat);
+        foam.position.y = -height/2 + wallThickness/2 + 0.05;
+        foam.receiveShadow = true;
+        boxGroup.add(foam);
+
+        // 4. Internal Dividers (Compartments)
+        const dividerHGeo = new THREE.BoxGeometry(width - wallThickness*2, height - wallThickness - 0.2, 0.1);
+        const dividerH = new THREE.Mesh(dividerHGeo, innerMat);
+        dividerH.position.set(0, -0.1, 0);
+        dividerH.castShadow = true;
+        dividerH.receiveShadow = true;
+        boxGroup.add(dividerH);
+
+        const dividerVGeo = new THREE.BoxGeometry(0.1, height - wallThickness - 0.2, depth - wallThickness*2);
+        const dividerV1 = new THREE.Mesh(dividerVGeo, innerMat);
+        dividerV1.position.set(-width/6, -0.1, 0);
+        dividerV1.castShadow = true;
+        dividerV1.receiveShadow = true;
+        boxGroup.add(dividerV1);
+
+        const dividerV2 = new THREE.Mesh(dividerVGeo, innerMat);
+        dividerV2.position.set(width/6, -0.1, 0);
+        dividerV2.castShadow = true;
+        dividerV2.receiveShadow = true;
+        boxGroup.add(dividerV2);
+
+        scene.add(boxGroup);
+
+        // Tools Setup
+        const colX = width/3;
+        const rowZ = depth/4;
+        
+        const toolData = [
+            { name: 'Antigravity', color: 0x0f52ba, desc: 'Tu poderoso asistente de código de IA. Te ayuda a construir aplicaciones increíbles con facilidad.', pos: [-colX, -0.5, -rowZ] },
+            { name: 'Git', color: 0xf05032, desc: 'Sistema de control de versiones distribuido para rastrear cambios en el código fuente. Esencial para colaborar.', pos: [0, -0.5, -rowZ] },
+            { name: 'GitHub', color: 0x24292f, desc: 'Plataforma de alojamiento para control de versiones y colaboración. El hogar de todos los desarrolladores.', pos: [colX, -0.5, -rowZ] },
+            { name: 'Supabase', color: 0x3ecf8e, desc: 'Alternativa de código abierto a Firebase que provee base de datos, autenticación y almacenamiento.', pos: [-colX, -0.5, rowZ] },
+            { name: 'Vercel', color: 0xffffff, desc: 'Plataforma en la nube para sitios estáticos y funciones Serverless. Despliega en segundos.', pos: [0, -0.5, rowZ] },
+            { name: 'Codex', color: 0x9966cc, desc: 'Potente modelo de IA de OpenAI que traduce lenguaje natural a código. Esencial para el desarrollo asistido por IA.', pos: [colX, -0.5, rowZ] }
+        ];
+
+        const tools = [];
+        const toolGeometry = new RoundedBoxGeometry(1.4, 1.2, 1.4, 4, 0.2); // Sleeker rounded icons
+        
+        toolData.forEach((data) => {
+            const mat = new THREE.MeshPhysicalMaterial({ 
+                color: data.color,
+                roughness: 0.1,
+                metalness: 0.3,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.1
+            });
+            const mesh = new THREE.Mesh(toolGeometry, mat);
+            
+            mesh.position.set(data.pos[0], data.pos[1], data.pos[2]);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            
+            mesh.userData = {
+                originalPos: mesh.position.clone(),
+                name: data.name,
+                desc: data.desc,
+                color: data.color,
+                isOutside: false,
+                label: null
+            };
+
+            const div = document.createElement('div');
+            div.className = 'label';
+            div.textContent = data.name;
+            const label = new CSS2DObject(div);
+            label.position.set(0, 1.2, 0);
+            mesh.add(label);
+            mesh.userData.label = label;
+
+            scene.add(mesh);
+            tools.push(mesh);
+        });
+
+        // Interaction
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        let activeTool = null;
+
+        const infoPanel = document.getElementById('info-panel');
+        const infoTitle = document.getElementById('info-title');
+        const infoDesc = document.getElementById('info-desc');
+        const closeBtn = document.getElementById('close-btn');
+
+        function hexToRgbString(hex) {
+            const r = (hex >> 16) & 255;
+            const g = (hex >> 8) & 255;
+            const b = hex & 255;
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function resetActiveTool() {
+            if (activeTool) {
+                activeTool.userData.label.element.style.opacity = '1';
+                
+                new TWEEN.Tween(activeTool.position)
+                    .to({ 
+                        x: activeTool.userData.originalPos.x,
+                        y: activeTool.userData.originalPos.y,
+                        z: activeTool.userData.originalPos.z
+                    }, 800)
+                    .easing(TWEEN.Easing.Back.In)
+                    .start();
+                
+                new TWEEN.Tween(activeTool.rotation)
+                    .to({ x: 0, y: 0, z: 0 }, 800)
+                    .easing(TWEEN.Easing.Quadratic.InOut)
+                    .start();
+
+                activeTool.userData.isOutside = false;
+                activeTool = null;
+                infoPanel.classList.remove('visible');
+            }
+        }
+
+        closeBtn.addEventListener('click', resetActiveTool);
+
+        window.addEventListener('click', (event) => {
+            if (event.target.tagName === 'BUTTON' || event.target.closest('#info-panel')) return;
+
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(tools);
+
+            if (intersects.length > 0) {
+                const clickedTool = intersects[0].object;
+
+                if (activeTool === clickedTool) {
+                    resetActiveTool();
+                } else {
+                    if (activeTool) resetActiveTool();
+
+                    activeTool = clickedTool;
+                    activeTool.userData.isOutside = true;
+                    activeTool.userData.label.element.style.opacity = '0';
+
+                    new TWEEN.Tween(activeTool.position)
+                        .to({ x: 0, y: 5, z: 6 }, 1000)
+                        .easing(TWEEN.Easing.Back.Out)
+                        .start();
+                    
+                    new TWEEN.Tween(activeTool.rotation)
+                        .to({ x: Math.PI / 6, y: Math.PI / 4, z: 0 }, 1000)
+                        .easing(TWEEN.Easing.Cubic.Out)
+                        .start();
+
+                    infoTitle.textContent = activeTool.userData.name;
+                    
+                    const colorStr = hexToRgbString(activeTool.userData.color);
+                    // Use a subtle colored glow effect on the title
+                    infoTitle.style.background = `linear-gradient(135deg, ${colorStr} 0%, #ffffff 100%)`;
+                    infoTitle.style.webkitBackgroundClip = 'text';
+                    infoTitle.style.webkitTextFillColor = 'transparent';
+                    
+                    infoDesc.textContent = activeTool.userData.desc;
+                    infoPanel.classList.add('visible');
+                }
+            }
+        });
+
+        let hoveredTool = null;
+        window.addEventListener('mousemove', (event) => {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(tools);
+            
+            if (intersects.length > 0) {
+                document.body.style.cursor = 'pointer';
+                const tool = intersects[0].object;
+                if (hoveredTool !== tool && !tool.userData.isOutside) {
+                    if (hoveredTool && !hoveredTool.userData.isOutside) {
+                        new TWEEN.Tween(hoveredTool.position)
+                            .to({ y: hoveredTool.userData.originalPos.y }, 200)
+                            .start();
+                    }
+                    hoveredTool = tool;
+                    new TWEEN.Tween(hoveredTool.position)
+                        .to({ y: hoveredTool.userData.originalPos.y + 0.4 }, 200)
+                        .easing(TWEEN.Easing.Quadratic.Out)
+                        .start();
+                }
+            } else {
+                document.body.style.cursor = 'default';
+                if (hoveredTool && !hoveredTool.userData.isOutside) {
+                    new TWEEN.Tween(hoveredTool.position)
+                        .to({ y: hoveredTool.userData.originalPos.y }, 200)
+                        .easing(TWEEN.Easing.Quadratic.Out)
+                        .start();
+                    hoveredTool = null;
+                }
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate(time) {
+            requestAnimationFrame(animate);
+            TWEEN.update(time);
+            controls.update();
+            
+            if (activeTool && activeTool.userData.isOutside) {
+                activeTool.rotation.y += 0.005;
+                activeTool.rotation.x += 0.002;
+                activeTool.position.y = 5 + Math.sin(time * 0.002) * 0.2;
+            }
+
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
